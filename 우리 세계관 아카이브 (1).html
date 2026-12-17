@@ -1,0 +1,1698 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="세계관 아카이브" />
+  <title>우리 세계관 아카이브</title>
+  <style>
+    :root {
+      --bg: #f5f4f8;
+      --surface: #ffffff;
+      --surface-2: #f0eef5;
+      --border: #e3dfeb;
+      --text: #1c1926;
+      --text-muted: #6c667a;
+      --accent: #5b4bdb;
+      --accent-soft: #eeebfc;
+      --danger: #e03131;
+      --danger-soft: #fff0f1;
+      --ok: #0ca678;
+      --warn: #f08c00;
+      --radius: 2px;
+      --shadow: 0 4px 16px rgba(28, 25, 38, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button, input, textarea, select { font-family: inherit; color: inherit; }
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      transition: background 0.15s, opacity 0.15s, transform 0.08s;
+    }
+    button:active { transform: scale(0.98); }
+
+    .app {
+      display: grid;
+      grid-template-columns: 248px 300px 1fr;
+      height: 100dvh;
+      overflow: hidden;
+    }
+    .app.map-mode { grid-template-columns: 248px 1fr; }
+    .app.map-mode .list-col { display: none; }
+
+    /* Sidebar */
+    .sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .brand {
+      padding: 15px 16px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      gap: 6px;
+    }
+    .brand h1 { font-size: 15.5px; font-weight: 700; letter-spacing: -0.02em; }
+    .sync-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 2px;
+      background: var(--surface-2);
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .sync-pill .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--warn); }
+    .sync-pill.live .dot { background: var(--ok); }
+    .sync-pill.live { background: #e6fcf5; color: #099268; }
+    .sync-pill.error .dot { background: var(--danger); }
+    .sync-pill.error { background: var(--danger-soft); color: var(--danger); }
+
+    .user-chip-bar {
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      background: #faf9fd;
+    }
+    .user-chip-bar strong { color: var(--text); }
+
+    .folder-header {
+      padding: 12px 14px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .btn-small {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      padding: 4px 8px;
+      border-radius: 2px;
+      white-space: nowrap;
+    }
+    .btn-small:hover { background: var(--accent-soft); }
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 2px;
+      white-space: nowrap;
+    }
+    .btn-danger:hover { opacity: 0.9; }
+    .btn-danger-soft {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--danger);
+      background: var(--danger-soft);
+      padding: 5px 10px;
+      border-radius: 2px;
+      white-space: nowrap;
+    }
+    .btn-danger-soft:hover { opacity: 0.88; }
+
+    .folder-list { flex: 1; overflow-y: auto; padding: 4px 8px 8px; }
+    .folder-divider { height: 1px; background: var(--border); margin: 8px 6px; }
+    .folder-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      width: 100%;
+      padding: 8.5px 10px;
+      border-radius: 2px;
+      font-size: 13.5px;
+      color: var(--text);
+      margin-bottom: 2px;
+      text-align: left;
+    }
+    .folder-item:hover { background: var(--surface-2); }
+    .folder-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+    .folder-item.trash.active { background: var(--danger-soft); color: var(--danger); }
+    .folder-item.map-nav {
+      background: #f3f1fd;
+      color: var(--accent);
+      font-weight: 600;
+      margin-bottom: 6px;
+      border: 1px solid #dfd8fb;
+    }
+    .folder-item.map-nav.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .folder-item.map-nav.active .folder-count { color: rgba(255,255,255,0.85); }
+    .folder-item-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+    .folder-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .folder-count { font-size: 11.5px; color: var(--text-muted); flex-shrink: 0; }
+    .folder-actions { display: inline-flex; gap: 1px; opacity: 0.65; }
+    .folder-item:hover .folder-actions,
+    .folder-item.active .folder-actions { opacity: 1; }
+    .icon-btn {
+      padding: 4px 6px;
+      border-radius: 2px;
+      color: var(--text-muted);
+      font-size: 12.5px;
+    }
+    .icon-btn:hover { background: rgba(0,0,0,0.06); color: var(--text); }
+    .icon-btn.danger:hover { background: var(--danger-soft); color: var(--danger); }
+
+    /* Middle: List */
+    .list-col {
+      background: var(--bg);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .list-top {
+      padding: 12px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .list-title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .list-title-row h2 {
+      font-size: 15px;
+      font-weight: 700;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 2px;
+      white-space: nowrap;
+    }
+    .btn-primary:hover { opacity: 0.92; }
+
+    .search-input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 2px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      font-size: 13px;
+      outline: none;
+    }
+    .search-input:focus { background: var(--surface); border-color: var(--accent); }
+
+    .notes-list { flex: 1; overflow-y: auto; padding: 8px; }
+    .note-card {
+      width: 100%;
+      text-align: left;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 11px 12px;
+      margin-bottom: 6px;
+      display: block;
+    }
+    .note-card:hover { border-color: var(--border); }
+    .note-card.active { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+    .note-card-title { font-size: 14px; font-weight: 600; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .note-card-preview {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      line-height: 1.4;
+      margin-bottom: 7px;
+    }
+    .note-card-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+    .tag-chip {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 2px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .note-card-meta { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #888296; gap: 6px; }
+    .meta-right { display: inline-flex; align-items: center; gap: 6px; }
+    .comment-badge { font-size: 11px; color: var(--accent); font-weight: 600; }
+    .badge-folder {
+      background: var(--surface-2);
+      color: var(--text-muted);
+      padding: 2px 6px;
+      border-radius: 2px;
+      max-width: 105px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Right Workspace */
+    .editor-col { background: var(--surface); display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+    .map-col { background: #faf9fd; display: none; flex-direction: column; min-width: 0; overflow: hidden; position: relative; }
+    .app.map-mode .editor-col { display: none; }
+    .app.map-mode .map-col { display: flex; }
+
+    /* Mind Map */
+    .map-toolbar {
+      padding: 10px 14px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      z-index: 2;
+    }
+    .map-toolbar-left, .map-toolbar-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .map-toolbar h2 { font-size: 15px; font-weight: 700; margin-right: 4px; }
+    .map-canvas-wrap {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      background-image: linear-gradient(to right, #e9e5f1 1px, transparent 1px), linear-gradient(to bottom, #e9e5f1 1px, transparent 1px);
+      background-size: 28px 28px;
+      touch-action: none;
+    }
+    .map-svg { width: 100%; height: 100%; display: block; user-select: none; -webkit-user-select: none; }
+    .map-legend {
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      background: rgba(255,255,255,0.92);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 6px 10px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      backdrop-filter: blur(4px);
+      pointer-events: none;
+    }
+    .legend-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+    .map-inspector {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      width: 265px;
+      max-width: calc(100% - 24px);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      box-shadow: var(--shadow);
+      padding: 13px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 4;
+    }
+    .map-inspector.show { display: flex; }
+    .inspector-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .inspector-title { font-size: 14.5px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .inspector-edges { max-height: 130px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+    .inspector-edge-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 12px;
+      background: var(--surface-2);
+      padding: 5px 8px;
+      border-radius: 2px;
+    }
+    .node-group { cursor: grab; }
+    .node-group:active { cursor: grabbing; }
+    .edge-label-bg { fill: #ffffff; stroke: var(--border); stroke-width: 1; }
+    .edge-label-text { font-size: 11px; font-weight: 600; fill: #453f54; text-anchor: middle; dominant-baseline: central; }
+
+    /* Editor */
+    .editor-top {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+    .editor-left-actions { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .mobile-only { display: none; }
+    .folder-select { padding: 6px 8px; border: 1px solid var(--border); border-radius: 2px; background: var(--surface-2); font-size: 12.5px; outline: none; max-width: 155px; }
+    .save-status { font-size: 12px; color: var(--text-muted); display: inline-flex; align-items: center; gap: 5px; }
+    .save-status.saving { color: var(--warn); }
+    .save-status.saved { color: var(--ok); }
+    .save-status.error { color: var(--danger); }
+
+    .trash-banner {
+      display: none;
+      margin: 10px 24px 0;
+      padding: 10px 14px;
+      border-radius: 2px;
+      background: var(--danger-soft);
+      color: var(--danger);
+      font-size: 13px;
+      font-weight: 500;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+    .trash-banner.show { display: flex; }
+
+    .remote-banner {
+      display: none;
+      margin: 10px 24px 0;
+      padding: 9px 12px;
+      border-radius: 2px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 500;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .remote-banner.show { display: flex; }
+
+    .editor-scroll { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+    .editor-meta-row { padding: 12px 24px 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .tags-input {
+      flex: 1;
+      min-width: 180px;
+      padding: 6px 10px;
+      border-radius: 2px;
+      border: 1px solid var(--border);
+      background: #faf9fd;
+      font-size: 12.5px;
+      outline: none;
+    }
+    .tags-input:focus { border-color: var(--accent); background: #fff; }
+    .editor-author { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+
+    .editor-body { padding: 14px 24px 18px; display: flex; flex-direction: column; }
+    .note-title-input { width: 100%; border: none; outline: none; font-size: 24px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 12px; background: transparent; }
+    .note-content-input { width: 100%; min-height: 260px; border: none; outline: none; resize: vertical; font-size: 15px; line-height: 1.75; background: transparent; }
+
+    .char-count-bar {
+      padding: 8px 24px;
+      border-top: 1px solid var(--border);
+      background: #faf9fd;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 14px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .char-count-bar strong { color: var(--text); font-weight: 700; }
+
+    /* Comments */
+    .comments-section { border-top: 1px solid var(--border); background: #faf9fd; padding: 18px 24px 28px; }
+    .comments-header { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; margin-bottom: 12px; }
+    .comments-count { font-size: 12px; font-weight: 600; color: var(--accent); background: var(--accent-soft); padding: 1px 7px; border-radius: 2px; }
+    .comment-form { display: flex; gap: 8px; margin-bottom: 14px; }
+    .comment-input { flex: 1; padding: 9px 12px; border-radius: 2px; border: 1px solid var(--border); background: var(--surface); font-size: 13.5px; outline: none; }
+    .comment-input:focus { border-color: var(--accent); }
+    .comment-list { display: flex; flex-direction: column; gap: 8px; }
+    .comment-item { background: var(--surface); border: 1px solid var(--border); border-radius: 2px; padding: 10px 12px; }
+    .comment-item-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; font-size: 12px; }
+    .comment-author { font-weight: 700; color: var(--text); }
+    .comment-time { color: #888296; margin-left: 6px; font-size: 11px; }
+    .comment-text { font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+    .comment-empty { font-size: 13px; color: var(--text-muted); padding: 6px 0; }
+
+    .empty-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--text-muted); text-align: center; padding: 24px; font-size: 14px; }
+    .demo-banner { background: #fff4e6; color: #a65c00; font-size: 12px; padding: 7px 14px; text-align: center; border-bottom: 1px solid #ffd8a8; display: none; }
+    .demo-banner.show { display: block; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(16px);
+      background: #1c1926;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 9px 16px;
+      border-radius: 2px;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 300;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Modals */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(28, 25, 38, 0.42);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 18px;
+    }
+    .modal-overlay.top-layer { z-index: 200; }
+    .modal-overlay.show { display: flex; }
+    .modal-card {
+      background: var(--surface);
+      padding: 22px;
+      border-radius: 3px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      width: 100%;
+      max-width: 390px;
+    }
+    .modal-card h2 { font-size: 17px; margin-bottom: 6px; }
+    .modal-card p { font-size: 13px; color: var(--text-muted); margin-bottom: 14px; line-height: 1.45; white-space: pre-line; }
+    .form-label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin: 8px 0 4px; }
+    .template-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .tpl-btn { text-align: left; padding: 12px; border-radius: 2px; border: 1px solid var(--border); background: #faf9fd; display: flex; flex-direction: column; gap: 4px; }
+    .tpl-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .tpl-btn strong { font-size: 13.5px; }
+    .tpl-btn span { font-size: 11.5px; color: var(--text-muted); }
+
+    .lock-input { width: 100%; padding: 10px 12px; border-radius: 2px; border: 1px solid var(--border); font-size: 14px; margin-bottom: 6px; outline: none; background: var(--surface); }
+    .lock-input:focus { border-color: var(--accent); }
+    .lock-error { color: var(--danger); font-size: 12.5px; min-height: 18px; margin-bottom: 6px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+
+    @media (max-width: 900px) {
+      .app, .app.map-mode { grid-template-columns: 1fr; }
+      .sidebar, .list-col, .editor-col, .map-col { position: fixed; inset: 0; width: 100%; height: 100dvh; }
+      .sidebar { z-index: 30; transform: translateX(-100%); transition: transform 0.2s ease; max-width: 280px; box-shadow: 4px 0 24px rgba(0,0,0,0.12); }
+      .sidebar.open { transform: translateX(0); }
+      .backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.3); z-index: 25; }
+      .backdrop.show { display: block; }
+      .list-col { z-index: 5; }
+      .editor-col { z-index: 10; transform: translateX(100%); transition: transform 0.2s ease; }
+      .editor-col.open { transform: translateX(0); }
+      .map-col { z-index: 12; }
+      .mobile-only { display: inline-flex; }
+      .editor-meta-row { padding: 10px 16px 0; }
+      .editor-body { padding: 12px 16px 16px; }
+      .char-count-bar { padding: 8px 16px; }
+      .comments-section { padding: 16px 16px 28px; }
+      .trash-banner, .remote-banner { margin: 8px 16px 0; }
+      .map-legend { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="demoBanner" class="demo-banner">
+    미리보기 모드(빈 상태 · 로컬 저장)입니다. <b>firebaseConfig</b>를 입력해 Vercel에 배포하면 실제 초대 링크로 7명이 실시간 공유됩니다.
+  </div>
+
+  <!-- Custom In-App Confirm / Prompt Modal (works even in sandboxed iframes!) -->
+  <div class="modal-overlay top-layer" id="dialogModal">
+    <div class="modal-card" style="max-width: 340px;">
+      <h2 id="dialogTitle">확인</h2>
+      <p id="dialogMessage"></p>
+      <input id="dialogInput" class="lock-input" type="text" style="display:none;" />
+      <div class="modal-actions">
+        <button id="dialogCancelBtn" class="btn-small" style="color:var(--text-muted);">취소</button>
+        <button id="dialogConfirmBtn" class="btn-primary">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- Lock & Nickname Gate -->
+  <div class="modal-overlay" id="entryModal">
+    <div class="modal-card" style="max-width: 340px; text-align: center;">
+      <h2>📖 우리 세계관 아카이브</h2>
+      <p>문서 수정·댓글에 표시될 닉네임을 입력해주세요.</p>
+      <input id="nicknameInput" class="lock-input" type="text" placeholder="예: 루나, 민수, 작가A" maxlength="16" />
+      <input id="passcodeInput" class="lock-input" type="password" placeholder="입장 비밀번호" autocomplete="off" style="display:none;" />
+      <div id="entryError" class="lock-error"></div>
+      <button id="entrySubmit" class="btn-primary" style="width: 100%; padding: 11px;">들어가기</button>
+    </div>
+  </div>
+
+  <!-- Template Picker Modal -->
+  <div class="modal-overlay" id="templateModal">
+    <div class="modal-card">
+      <h2>어떤 문서를 만들까요?</h2>
+      <p>양식을 고르면 바로 채워 넣기 편한 항목이 자동 생성됩니다.</p>
+      <div class="template-grid">
+        <button class="tpl-btn" data-tpl="blank"><strong>📄 빈 노트</strong><span>자유롭게 메모</span></button>
+        <button class="tpl-btn" data-tpl="character"><strong>👤 캐릭터 프로필</strong><span>외형·성격·서사·관계</span></button>
+        <button class="tpl-btn" data-tpl="location"><strong>🗺️ 지역·장소</strong><span>환경·시설·관련 인물</span></button>
+        <button class="tpl-btn" data-tpl="faction"><strong>🛡️ 세력·조직</strong><span>이념·구성원·거점</span></button>
+        <button class="tpl-btn" data-tpl="event" style="grid-column: span 2;"><strong>⏳ 사건·타임라인</strong><span>시기·등장인물·전개·세계관 영향</span></button>
+      </div>
+      <button id="closeTemplateModal" class="btn-small" style="width: 100%; padding: 8px; color: var(--text-muted);">취소</button>
+    </div>
+  </div>
+
+  <!-- Add/Edit Relationship Node Modal -->
+  <div class="modal-overlay" id="nodeModal">
+    <div class="modal-card">
+      <h2 id="nodeModalTitle">노드 추가</h2>
+      <p>인물, 세력, 지역 등을 관계도(마인드맵)에 올립니다.</p>
+      <label class="form-label">이름</label>
+      <input id="nodeLabelInput" class="lock-input" type="text" placeholder="예: 아렌, 북부 제국, 잿빛 항구" />
+      <label class="form-label">분류 (색상)</label>
+      <select id="nodeGroupInput" class="lock-input">
+        <option value="character">👤 캐릭터 (보라)</option>
+        <option value="faction">🛡️ 세력·조직 (초록)</option>
+        <option value="location">🗺️ 지역·장소 (주황)</option>
+        <option value="other">✨ 기타·핵심 개념 (분홍)</option>
+      </select>
+      <label class="form-label">연결할 문서 (선택)</label>
+      <select id="nodeNoteInput" class="lock-input"></select>
+      <div class="modal-actions">
+        <button id="closeNodeModal" class="btn-small" style="color:var(--text-muted);">취소</button>
+        <button id="saveNodeBtn" class="btn-primary">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Edge Modal -->
+  <div class="modal-overlay" id="edgeModal">
+    <div class="modal-card">
+      <h2>관계선 연결</h2>
+      <p>두 노드 사이에 관계 설명(예: 동료, 스승, 라이벌, 소속)을 적습니다.</p>
+      <label class="form-label">출발 노드</label>
+      <select id="edgeFromInput" class="lock-input"></select>
+      <label class="form-label">도착 노드</label>
+      <select id="edgeToInput" class="lock-input"></select>
+      <label class="form-label">관계 이름</label>
+      <input id="edgeLabelInput" class="lock-input" type="text" placeholder="예: 동료, 대립, 소속, 짝사랑" />
+      <label class="form-label">선 색상</label>
+      <select id="edgeColorInput" class="lock-input">
+        <option value="#6c667a">회색 (일반)</option>
+        <option value="#5b4bdb">보라 (협력·동료)</option>
+        <option value="#e03131">빨강 (대립·적대)</option>
+        <option value="#0ca678">초록 (소속·가족)</option>
+        <option value="#e64980">분홍 (호감·특별)</option>
+      </select>
+      <div class="modal-actions">
+        <button id="closeEdgeModal" class="btn-small" style="color:var(--text-muted);">취소</button>
+        <button id="saveEdgeBtn" class="btn-primary">연결하기</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="backdrop" id="backdrop"></div>
+
+  <div class="app" id="appRoot">
+    <!-- Left: Folders -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <h1>📖 세계관 노트</h1>
+        <span id="syncPill" class="sync-pill"><span class="dot"></span><span id="syncText">연결 중</span></span>
+      </div>
+      <div class="user-chip-bar">
+        <span>작성자: <strong id="currentAuthorText">-</strong></span>
+        <button id="changeAuthorBtn" class="btn-small" style="padding:2px 6px;">변경</button>
+      </div>
+      <div style="padding: 8px 10px 0;">
+        <button id="inviteFriendsBtn" class="btn-small" style="width:100%; border:1px solid var(--border); padding:7px; text-align:center;">
+          🔗 초대 링크 복사
+        </button>
+      </div>
+      <div class="folder-header">
+        <span>아카이브</span>
+        <button id="addFolderBtn" class="btn-small">+ 새 폴더</button>
+      </div>
+      <div class="folder-list" id="folderList"></div>
+      <div id="presetWrap" style="padding: 8px 12px 12px; display:none;">
+        <button id="seedFoldersBtn" class="btn-small" style="width:100%; border:1px dashed var(--accent); padding:7px;">
+          ✨ 기본 세계관 폴더 추가
+        </button>
+      </div>
+    </aside>
+
+    <!-- Middle: Notes -->
+    <section class="list-col">
+      <div class="list-top">
+        <div class="list-title-row">
+          <div style="display:flex; align-items:center; gap:6px; min-width:0;">
+            <button id="openFoldersBtn" class="icon-btn mobile-only" title="폴더 열기">☰</button>
+            <h2 id="currentFolderTitle">전체 문서</h2>
+          </div>
+          <button id="addNoteBtn" class="btn-primary">+ 새 문서</button>
+          <button id="emptyTrashBtn" class="btn-danger-soft" style="display:none;">휴지통 비우기</button>
+        </div>
+        <input id="searchInput" class="search-input" type="search" placeholder="제목·내용·#태그 검색..." />
+      </div>
+      <div class="notes-list" id="notesList"></div>
+    </section>
+
+    <!-- Right: Editor + Comments -->
+    <main class="editor-col" id="editorCol">
+      <div class="editor-top" id="editorTop" style="display:none;">
+        <div class="editor-left-actions">
+          <button id="backToListBtn" class="icon-btn mobile-only" title="목록으로">← 목록</button>
+          <select id="noteFolderSelect" class="folder-select" title="폴더 이동"></select>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span id="saveStatus" class="save-status">자동 저장 준비됨</span>
+          <button id="restoreNoteBtn" class="btn-small" style="display:none;">복구</button>
+          <button id="deleteNoteBtn" class="btn-danger-soft" title="휴지통으로 이동">🗑️ 삭제</button>
+        </div>
+      </div>
+
+      <div id="trashBanner" class="trash-banner">
+        <span>이 문서는 휴지통에 있습니다. 복구하거나 영구 삭제할 수 있어요.</span>
+        <div style="display:flex; gap:6px;">
+          <button id="trashRestoreBtn" class="btn-small" style="background:#fff;">↩ 복구하기</button>
+          <button id="trashPurgeBtn" class="btn-danger-soft" style="border:1px solid var(--danger);">영구 삭제</button>
+        </div>
+      </div>
+
+      <div id="remoteBanner" class="remote-banner">
+        <span id="remoteBannerText">다른 사람이 이 문서를 수정했습니다.</span>
+        <button id="applyRemoteBtn" class="btn-small" style="background:#fff;">최신 내용 불러오기</button>
+      </div>
+
+      <div id="editorScroll" class="editor-scroll" style="display:none;">
+        <div class="editor-meta-row">
+          <input id="noteTags" class="tags-input" type="text" placeholder="태그 (쉼표로 구분 · 예: 주연, 마법사, 북부제국)" />
+          <span id="editorAuthor" class="editor-author"></span>
+        </div>
+        <div class="editor-body">
+          <input id="noteTitle" class="note-title-input" type="text" placeholder="문서 제목을 입력하세요" />
+          <textarea id="noteContent" class="note-content-input" placeholder="여기에 설정을 적으면 자동으로 저장됩니다..."></textarea>
+        </div>
+        <div class="char-count-bar" id="charCountBar">
+          <span>공백 포함 <strong id="charWithSpaces">0</strong>자</span>
+          <span>공백 제외 <strong id="charWithoutSpaces">0</strong>자</span>
+        </div>
+        <section class="comments-section" id="commentsSection">
+          <div class="comments-header">
+            <span>💬 댓글</span>
+            <span class="comments-count" id="commentsCount">0</span>
+          </div>
+          <div class="comment-form">
+            <input id="commentInput" class="comment-input" type="text" placeholder="의견이나 설정 제안 댓글을 남겨보세요... (Enter 전송)" />
+            <button id="commentSubmitBtn" class="btn-primary">등록</button>
+          </div>
+          <div class="comment-list" id="commentList"></div>
+        </section>
+      </div>
+
+      <div id="emptyState" class="empty-state">
+        <div style="font-size:34px;">🕯️</div>
+        <div>왼쪽에서 문서를 선택하거나 <b>+ 새 문서</b>로<br />캐릭터와 세계관 설정을 추가하세요.</div>
+      </div>
+    </main>
+
+    <!-- Right: Mind Map / Relationship Graph -->
+    <section class="map-col" id="mapCol">
+      <div class="map-toolbar">
+        <div class="map-toolbar-left">
+          <button id="openFoldersMapBtn" class="icon-btn mobile-only" title="메뉴 열기">☰</button>
+          <h2>🕸️ 관계도 (마인드맵)</h2>
+          <span style="font-size:12px; color:var(--text-muted);">노드를 드래그하면 위치가 자동 저장됩니다</span>
+        </div>
+        <div class="map-toolbar-right">
+          <button id="autoLayoutBtn" class="btn-small">원형 정렬</button>
+          <button id="openEdgeModalBtn" class="btn-small" style="border:1px solid var(--border);">🔗 연결선 추가</button>
+          <button id="openNodeModalBtn" class="btn-primary">+ 노드 추가</button>
+        </div>
+      </div>
+
+      <div class="map-canvas-wrap" id="mapCanvasWrap">
+        <svg class="map-svg" id="mapSvg" viewBox="0 0 900 560" preserveAspectRatio="xMidYMid meet"></svg>
+
+        <div class="map-legend">
+          <span><i class="legend-dot" style="background:#5b4bdb;"></i>캐릭터</span>
+          <span><i class="legend-dot" style="background:#0ca678;"></i>세력·조직</span>
+          <span><i class="legend-dot" style="background:#e67700;"></i>지역·장소</span>
+          <span><i class="legend-dot" style="background:#d6336c;"></i>기타</span>
+        </div>
+
+        <div class="map-inspector" id="mapInspector">
+          <div class="inspector-head">
+            <span class="inspector-title" id="inspTitle">-</span>
+            <button id="inspCloseBtn" class="icon-btn">✕</button>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button id="inspOpenNoteBtn" class="btn-small" style="background:var(--accent-soft); display:none;">📄 연결 문서 열기</button>
+            <button id="inspEditNodeBtn" class="btn-small" style="border:1px solid var(--border);">수정</button>
+            <button id="inspDeleteNodeBtn" class="btn-danger-soft">삭제</button>
+          </div>
+          <div style="font-size:11.5px; color:var(--text-muted); font-weight:600; margin-top:2px;">연결된 관계</div>
+          <div class="inspector-edges" id="inspEdges"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module">
+    /* =====================================================================
+       1) 여기만 수정하세요! Firebase 콘솔에서 복사한 설정값 붙여넣기
+       ===================================================================== */
+    const firebaseConfig = {
+      apiKey: "AIzaSyAH6_3LEyv0mo_clPXaVa1amRYX1iYOAgo",
+      authDomain: "ninzasgoi.firebaseapp.com",
+      projectId: "ninzasgoi",
+      storageBucket: "ninzasgoi.firebasestorage.app",
+      messagingSenderId: "674360707235",
+      appId: "1:674360707235:web:d16b4a6cca20d753ebd716"
+    };
+
+    // 2) 선택: 간단한 입장 비밀번호 (비워두면 닉네임만 입력하고 입장)
+    const SHARED_PASSCODE = ""; // 예: "7788"
+    /* ===================================================================== */
+
+    const isConfigured = firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("YOUR_");
+
+    const GROUP_COLORS = {
+      character: { fill: "#eeebfc", stroke: "#5b4bdb", text: "#3b2ea8" },
+      faction:   { fill: "#e6fcf5", stroke: "#0ca678", text: "#087f5b" },
+      location:  { fill: "#fff4e6", stroke: "#e67700", text: "#b35400" },
+      other:     { fill: "#fff0f6", stroke: "#d6336c", text: "#a61e4d" }
+    };
+
+    const PRESET_FOLDERS = [
+      "🌍 세계관 설정", "👤 캐릭터 프로필", "🗺️ 지역·장소",
+      "🛡️ 세력·조직", "⏳ 사건·타임라인", "💡 아이디어 메모"
+    ];
+
+    const TEMPLATES = {
+      blank: { title: "", tags: "", folderHint: "", content: "" },
+      character: {
+        title: "새 캐릭터 이름", tags: "캐릭터", folderHint: "캐릭터",
+        content: `[기본 정보]\n- 이름 / 이명: \n- 나이 / 성별: \n- 소속 / 직업: \n- 담당자: \n\n[외형]\n- 인상·체격: \n- 복장·소지품: \n\n[성격 & 말투]\n- 핵심 성격: \n- 특징적인 말투/버릇: \n\n[능력 · 전투 · 특기]\n- \n\n[배경 서사]\n- \n\n[관계도]\n- (다른 캐릭터명): 어떤 관계인지\n\n[기타 메모]\n- `
+      },
+      location: {
+        title: "새 지역·장소명", tags: "장소", folderHint: "지역",
+        content: `[위치 & 분위기]\n- 대륙/권역: \n- 기후·풍경: \n- 전반적 분위기: \n\n[주요 시설·명소]\n- \n\n[관련 인물 & 세력]\n- \n\n[배경 설정 & 떡밥]\n- `
+      },
+      faction: {
+        title: "새 세력·조직명", tags: "세력", folderHint: "세력",
+        content: `[개요]\n- 명칭: \n- 목적·이념: \n- 거점: \n\n[주요 구성원]\n- 수장: \n- 핵심 인물: \n\n[대외 관계]\n- 동맹: \n- 대립: \n\n[특징·규율]\n- `
+      },
+      event: {
+        title: "새 사건 제목", tags: "타임라인", folderHint: "사건",
+        content: `[시기]\n- 연도 / 시점: \n\n[핵심 인물 & 세력]\n- \n\n[한 줄 요약]\n- \n\n[전개 및 결과]\n- 원인: \n- 전개: \n- 결말: \n\n[세계관에 미친 영향]\n- `
+      }
+    };
+
+    // State
+    let authorName = localStorage.getItem("worldwiki_author") || "";
+    let folders = [], notes = [], comments = [], relNodes = [], relEdges = [];
+    let selectedFolderId = "__all__";
+    let selectedNoteId = null;
+    let viewMode = "notes";
+    let selectedNodeId = null;
+    let editingNodeId = null;
+    let searchQuery = "";
+    let saveTimer = null;
+    let lastLocalEditAt = 0;
+    let pendingRemoteNote = null;
+    let isDirty = false;
+    let dragState = null;
+    let toastTimer = null;
+
+    const el = (id) => document.getElementById(id);
+    const appRoot = el("appRoot");
+    const sidebar = el("sidebar");
+    const backdrop = el("backdrop");
+    const editorCol = el("editorCol");
+    const folderList = el("folderList");
+    const notesList = el("notesList");
+    const currentFolderTitle = el("currentFolderTitle");
+    const searchInput = el("searchInput");
+    const addNoteBtn = el("addNoteBtn");
+    const emptyTrashBtn = el("emptyTrashBtn");
+    const editorTop = el("editorTop");
+    const editorScroll = el("editorScroll");
+    const emptyState = el("emptyState");
+    const noteFolderSelect = el("noteFolderSelect");
+    const noteTitle = el("noteTitle");
+    const noteTags = el("noteTags");
+    const noteContent = el("noteContent");
+    const editorAuthor = el("editorAuthor");
+    const saveStatus = el("saveStatus");
+    const deleteNoteBtn = el("deleteNoteBtn");
+    const restoreNoteBtn = el("restoreNoteBtn");
+    const trashBanner = el("trashBanner");
+    const syncPill = el("syncPill");
+    const syncText = el("syncText");
+    const remoteBanner = el("remoteBanner");
+    const remoteBannerText = el("remoteBannerText");
+    const demoBanner = el("demoBanner");
+    const presetWrap = el("presetWrap");
+    const currentAuthorText = el("currentAuthorText");
+    const templateModal = el("templateModal");
+    const commentsSection = el("commentsSection");
+    const commentsCount = el("commentsCount");
+    const commentInput = el("commentInput");
+    const commentList = el("commentList");
+    const mapSvg = el("mapSvg");
+    const mapInspector = el("mapInspector");
+    const nodeModal = el("nodeModal");
+    const edgeModal = el("edgeModal");
+
+    // Custom Dialogs (replaces blocked confirm/prompt/alert!)
+    function showToast(msg) {
+      const t = el("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+    }
+
+    function openConfirm({ title = "확인", message = "", confirmText = "확인", danger = false }) {
+      return new Promise((resolve) => {
+        const modal = el("dialogModal");
+        const input = el("dialogInput");
+        const okBtn = el("dialogConfirmBtn");
+        const cancelBtn = el("dialogCancelBtn");
+        el("dialogTitle").textContent = title;
+        el("dialogMessage").textContent = message;
+        input.style.display = "none";
+        okBtn.textContent = confirmText;
+        okBtn.className = danger ? "btn-danger" : "btn-primary";
+        modal.classList.add("show");
+
+        const cleanup = (val) => {
+          modal.classList.remove("show");
+          okBtn.onclick = null; cancelBtn.onclick = null; modal.onclick = null;
+          resolve(val);
+        };
+        okBtn.onclick = () => cleanup(true);
+        cancelBtn.onclick = () => cleanup(false);
+        modal.onclick = (e) => { if (e.target === modal) cleanup(false); };
+      });
+    }
+
+    function openPrompt({ title = "입력", message = "", placeholder = "", defaultValue = "", confirmText = "확인" }) {
+      return new Promise((resolve) => {
+        const modal = el("dialogModal");
+        const input = el("dialogInput");
+        const okBtn = el("dialogConfirmBtn");
+        const cancelBtn = el("dialogCancelBtn");
+        el("dialogTitle").textContent = title;
+        el("dialogMessage").textContent = message;
+        input.style.display = "block";
+        input.value = defaultValue;
+        input.placeholder = placeholder;
+        okBtn.textContent = confirmText;
+        okBtn.className = "btn-primary";
+        modal.classList.add("show");
+        setTimeout(() => { input.focus(); input.select(); }, 60);
+
+        const cleanup = (val) => {
+          modal.classList.remove("show");
+          okBtn.onclick = null; cancelBtn.onclick = null; input.onkeydown = null; modal.onclick = null;
+          resolve(val);
+        };
+        okBtn.onclick = () => cleanup(input.value.trim() || null);
+        cancelBtn.onclick = () => cleanup(null);
+        input.onkeydown = (e) => {
+          if (e.key === "Enter" && !e.isComposing) cleanup(input.value.trim() || null);
+          if (e.key === "Escape") cleanup(null);
+        };
+        modal.onclick = (e) => { if (e.target === modal) cleanup(null); };
+      });
+    }
+
+    // Entry Gate
+    function initEntryGate() {
+      return new Promise((resolve) => {
+        const params = new URLSearchParams(window.location.search);
+        const urlCode = params.get("code");
+        if (SHARED_PASSCODE && urlCode === SHARED_PASSCODE) {
+          localStorage.setItem("worldwiki_unlocked", SHARED_PASSCODE);
+          // Clean code from address bar for neatness
+          try { window.history.replaceState({}, "", window.location.pathname); } catch (_) {}
+        }
+        const passOk = !SHARED_PASSCODE || localStorage.getItem("worldwiki_unlocked") === SHARED_PASSCODE;
+        if (authorName && passOk) { currentAuthorText.textContent = authorName; resolve(); return; }
+        const modal = el("entryModal"), nickInput = el("nicknameInput"), passInput = el("passcodeInput"), err = el("entryError");
+        nickInput.value = authorName;
+        passInput.style.display = SHARED_PASSCODE && !passOk ? "block" : "none";
+        modal.classList.add("show");
+        const submit = () => {
+          const nick = nickInput.value.trim();
+          if (!nick) { err.textContent = "닉네임을 입력해주세요."; nickInput.focus(); return; }
+          if (SHARED_PASSCODE && !passOk && passInput.value !== SHARED_PASSCODE) {
+            err.textContent = "비밀번호가 맞지 않습니다."; passInput.value = ""; passInput.focus(); return;
+          }
+          authorName = nick;
+          localStorage.setItem("worldwiki_author", nick);
+          if (SHARED_PASSCODE) localStorage.setItem("worldwiki_unlocked", SHARED_PASSCODE);
+          currentAuthorText.textContent = nick;
+          modal.classList.remove("show");
+          resolve();
+        };
+        el("entrySubmit").onclick = submit;
+        nickInput.onkeydown = (e) => { if (e.key === "Enter") submit(); };
+        passInput.onkeydown = (e) => { if (e.key === "Enter") submit(); };
+        setTimeout(() => nickInput.focus(), 100);
+      });
+    }
+
+    // Storage Adapters
+    let api = null;
+
+    function createLocalApi() {
+      demoBanner.classList.add("show");
+      syncPill.className = "sync-pill";
+      syncText.textContent = "로컬 미리보기";
+
+      let db = {
+        folders: JSON.parse(localStorage.getItem("ww_clean_folders") || "[]"),
+        notes: JSON.parse(localStorage.getItem("ww_clean_notes") || "[]"),
+        comments: JSON.parse(localStorage.getItem("ww_clean_comments") || "[]"),
+        relNodes: JSON.parse(localStorage.getItem("ww_clean_relnodes") || "[]"),
+        relEdges: JSON.parse(localStorage.getItem("ww_clean_reledges") || "[]")
+      };
+      const saveLocal = () => {
+        localStorage.setItem("ww_clean_folders", JSON.stringify(db.folders));
+        localStorage.setItem("ww_clean_notes", JSON.stringify(db.notes));
+        localStorage.setItem("ww_clean_comments", JSON.stringify(db.comments));
+        localStorage.setItem("ww_clean_relnodes", JSON.stringify(db.relNodes));
+        localStorage.setItem("ww_clean_reledges", JSON.stringify(db.relEdges));
+      };
+      const emit = () => {
+        folders = [...db.folders].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+        notes = [...db.notes].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        comments = [...db.comments].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+        relNodes = [...db.relNodes].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+        relEdges = [...db.relEdges].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+        renderAll();
+      };
+      setTimeout(emit, 0);
+
+      return {
+        async addFolder(name) { db.folders.push({ id: "f_" + Date.now() + Math.random().toString(36).slice(2,5), name, createdAt: Date.now() }); saveLocal(); emit(); },
+        async seedFolders() { PRESET_FOLDERS.forEach((n) => { if (!db.folders.some((f) => f.name === n)) db.folders.push({ id: "f_" + Date.now() + Math.random().toString(36).slice(2,5), name: n, createdAt: Date.now() }); }); saveLocal(); emit(); },
+        async renameFolder(id, name) { const f = db.folders.find((x) => x.id === id); if (f) f.name = name; saveLocal(); emit(); },
+        async deleteFolder(id) { db.notes.forEach((n) => { if (n.folderId === id) n.folderId = ""; }); db.folders = db.folders.filter((x) => x.id !== id); if (selectedFolderId === id) selectedFolderId = "__all__"; saveLocal(); emit(); },
+        async addNote(data) { const id = "n_" + Date.now(); db.notes.unshift({ id, ...data, updatedBy: authorName, updatedAt: Date.now(), deletedAt: null }); saveLocal(); emit(); return id; },
+        async updateNote(id, data) { const n = db.notes.find((x) => x.id === id); if (n) Object.assign(n, data, { updatedBy: authorName, updatedAt: Date.now() }); saveLocal(); emit(); },
+        async trashNote(id) { const n = db.notes.find((x) => x.id === id); if (n) n.deletedAt = Date.now(); saveLocal(); emit(); },
+        async restoreNote(id) { const n = db.notes.find((x) => x.id === id); if (n) n.deletedAt = null; saveLocal(); emit(); },
+        async purgeNote(id) { db.notes = db.notes.filter((x) => x.id !== id); db.comments = db.comments.filter((c) => c.noteId !== id); saveLocal(); emit(); },
+        async emptyTrash() { const t = new Set(db.notes.filter((n) => n.deletedAt).map((n) => n.id)); db.notes = db.notes.filter((n) => !n.deletedAt); db.comments = db.comments.filter((c) => !t.has(c.noteId)); saveLocal(); emit(); },
+        async addComment(noteId, text) { db.comments.push({ id: "c_" + Date.now(), noteId, author: authorName, text, createdAt: Date.now() }); saveLocal(); emit(); },
+        async deleteComment(id) { db.comments = db.comments.filter((c) => c.id !== id); saveLocal(); emit(); },
+        async addRelNode(data) { db.relNodes.push({ id: "rn_" + Date.now(), ...data, createdAt: Date.now() }); saveLocal(); emit(); },
+        async updateRelNode(id, data) { const n = db.relNodes.find((x) => x.id === id); if (n) Object.assign(n, data); saveLocal(); emit(); },
+        async deleteRelNode(id) { db.relNodes = db.relNodes.filter((x) => x.id !== id); db.relEdges = db.relEdges.filter((e) => e.fromId !== id && e.toId !== id); saveLocal(); emit(); },
+        async addRelEdge(data) { db.relEdges.push({ id: "re_" + Date.now(), ...data, createdAt: Date.now() }); saveLocal(); emit(); },
+        async deleteRelEdge(id) { db.relEdges = db.relEdges.filter((e) => e.id !== id); saveLocal(); emit(); },
+        async batchUpdateNodePositions(updates) { updates.forEach(({ id, x, y }) => { const n = db.relNodes.find((z) => z.id === id); if (n) { n.x = x; n.y = y; } }); saveLocal(); emit(); }
+      };
+    }
+
+    async function createFirebaseApi() {
+      const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js");
+      const {
+        getFirestore, collection, doc, addDoc, updateDoc, deleteDoc,
+        onSnapshot, query, orderBy, writeBatch
+      } = await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js");
+
+      const app = initializeApp(firebaseConfig);
+      const db = getFirestore(app);
+      const foldersCol = collection(db, "folders");
+      const notesCol = collection(db, "notes");
+      const commentsCol = collection(db, "comments");
+      const relNodesCol = collection(db, "rel_nodes");
+      const relEdgesCol = collection(db, "rel_edges");
+
+      syncPill.className = "sync-pill live";
+      syncText.textContent = "실시간 동기화";
+
+      onSnapshot(query(foldersCol, orderBy("createdAt", "asc")), (snap) => {
+        folders = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        presetWrap.style.display = folders.length === 0 ? "block" : "none";
+        renderFolders(); renderFolderSelect(); renderNotesList();
+      }, () => { syncPill.className = "sync-pill error"; syncText.textContent = "연결 오류"; });
+
+      onSnapshot(query(notesCol, orderBy("updatedAt", "desc")), (snap) => {
+        notes = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        if (selectedNoteId) {
+          const current = notes.find((n) => n.id === selectedNoteId);
+          if (!current) { selectedNoteId = null; renderEditor(true); }
+          else {
+            const localRecentlyEdited = isDirty || (Date.now() - lastLocalEditAt < 2500);
+            const changed = current.title !== noteTitle.value || current.content !== noteContent.value || (current.tags || "") !== noteTags.value;
+            if (changed && !localRecentlyEdited) {
+              noteTitle.value = current.title || ""; noteContent.value = current.content || ""; noteTags.value = current.tags || "";
+              noteFolderSelect.value = current.folderId || ""; updateAuthorLine(current); updateCharCount();
+              setSaveStatus("saved", `${current.updatedBy || "누군가"}님이 업데이트함`);
+              remoteBanner.classList.remove("show"); pendingRemoteNote = null;
+            } else if (changed && localRecentlyEdited && (current.updatedAt || 0) > lastLocalEditAt + 800) {
+              pendingRemoteNote = current; remoteBannerText.textContent = `${current.updatedBy || "다른 사람"}님이 이 문서를 수정했습니다.`;
+              remoteBanner.classList.add("show");
+            }
+          }
+        }
+        renderFolders(); renderNotesList(); renderTrashUI();
+      });
+
+      onSnapshot(query(commentsCol, orderBy("createdAt", "asc")), (snap) => {
+        comments = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        renderComments(); renderNotesList();
+      });
+
+      onSnapshot(query(relNodesCol, orderBy("createdAt", "asc")), (snap) => {
+        relNodes = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        renderFolders(); renderMap(); renderInspector();
+      });
+
+      onSnapshot(query(relEdgesCol, orderBy("createdAt", "asc")), (snap) => {
+        relEdges = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        renderMap(); renderInspector();
+      });
+
+      return {
+        async addFolder(name) { await addDoc(foldersCol, { name, createdAt: Date.now() }); },
+        async seedFolders() { const b = writeBatch(db); const now = Date.now(); PRESET_FOLDERS.forEach((n, i) => b.set(doc(foldersCol), { name: n, createdAt: now + i })); await b.commit(); },
+        async renameFolder(id, name) { await updateDoc(doc(db, "folders", id), { name }); },
+        async deleteFolder(id) { const b = writeBatch(db); notes.filter((n) => n.folderId === id).forEach((n) => b.update(doc(db, "notes", n.id), { folderId: "" })); b.delete(doc(db, "folders", id)); await b.commit(); if (selectedFolderId === id) selectedFolderId = "__all__"; },
+        async addNote(data) { const r = await addDoc(notesCol, { ...data, updatedBy: authorName, updatedAt: Date.now(), deletedAt: null }); return r.id; },
+        async updateNote(id, data) { await updateDoc(doc(db, "notes", id), { ...data, updatedBy: authorName, updatedAt: Date.now() }); },
+        async trashNote(id) { await updateDoc(doc(db, "notes", id), { deletedAt: Date.now() }); },
+        async restoreNote(id) { await updateDoc(doc(db, "notes", id), { deletedAt: null }); },
+        async purgeNote(id) { const b = writeBatch(db); b.delete(doc(db, "notes", id)); comments.filter((c) => c.noteId === id).forEach((c) => b.delete(doc(db, "comments", c.id))); await b.commit(); },
+        async emptyTrash() { const tn = notes.filter((n) => n.deletedAt); if (!tn.length) return; const s = new Set(tn.map((n) => n.id)); const b = writeBatch(db); tn.forEach((n) => b.delete(doc(db, "notes", n.id))); comments.filter((c) => s.has(c.noteId)).forEach((c) => b.delete(doc(db, "comments", c.id))); await b.commit(); },
+        async addComment(noteId, text) { await addDoc(commentsCol, { noteId, author: authorName, text, createdAt: Date.now() }); },
+        async deleteComment(id) { await deleteDoc(doc(db, "comments", id)); },
+        async addRelNode(data) { await addDoc(relNodesCol, { ...data, createdAt: Date.now() }); },
+        async updateRelNode(id, data) { await updateDoc(doc(db, "rel_nodes", id), data); },
+        async deleteRelNode(id) { const b = writeBatch(db); b.delete(doc(db, "rel_nodes", id)); relEdges.filter((e) => e.fromId === id || e.toId === id).forEach((e) => b.delete(doc(db, "rel_edges", e.id))); await b.commit(); },
+        async addRelEdge(data) { await addDoc(relEdgesCol, { ...data, createdAt: Date.now() }); },
+        async deleteRelEdge(id) { await deleteDoc(doc(db, "rel_edges", id)); },
+        async batchUpdateNodePositions(updates) { const b = writeBatch(db); updates.forEach(({ id, x, y }) => b.update(doc(db, "rel_nodes", id), { x, y })); await b.commit(); }
+      };
+    }
+
+    // Helpers
+    function formatTime(ts) {
+      if (!ts) return "";
+      const d = new Date(ts), pad = (n) => String(n).padStart(2, "0");
+      return `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+    function setSaveStatus(type, text) { saveStatus.className = "save-status " + (type || ""); saveStatus.textContent = text; }
+    function getFolderName(id) { if (!id) return "미분류"; return folders.find((f) => f.id === id)?.name || "미분류"; }
+    function parseTags(str) { return (str || "").split(",").map((t) => t.trim().replace(/^#/, "")).filter(Boolean); }
+    function updateAuthorLine(note) { editorAuthor.textContent = note.updatedBy ? `최근 수정: ${note.updatedBy} · ${formatTime(note.updatedAt)}` : ""; }
+    function updateCharCount() {
+      const text = noteContent.value || "";
+      el("charWithSpaces").textContent = text.length.toLocaleString();
+      el("charWithoutSpaces").textContent = text.replace(/\s+/g, "").length.toLocaleString();
+    }
+    function closeSidebar() { sidebar.classList.remove("open"); backdrop.classList.remove("show"); }
+    function escapeHtml(str) { return String(str).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m])); }
+    function setViewMode(mode) {
+      viewMode = mode;
+      appRoot.classList.toggle("map-mode", mode === "map");
+      renderFolders();
+      if (mode === "map") { renderMap(); renderInspector(); }
+    }
+
+    // Renderers
+    function renderAll() {
+      presetWrap.style.display = folders.length === 0 ? "block" : "none";
+      renderFolders(); renderFolderSelect(); renderNotesList(); renderEditor(false); renderComments(); renderTrashUI();
+      if (viewMode === "map") { renderMap(); renderInspector(); }
+    }
+
+    function renderFolders() {
+      const activeNotes = notes.filter((n) => !n.deletedAt);
+      const trashCount = notes.filter((n) => n.deletedAt).length;
+      const unfiledCount = activeNotes.filter((n) => !n.folderId).length;
+
+      let html = `
+        <button class="folder-item map-nav ${viewMode === "map" ? "active" : ""}" id="navMapBtn">
+          <span class="folder-item-left"><span>🕸️</span><span class="folder-name">관계도 (마인드맵)</span></span>
+          <span class="folder-count">${relNodes.length}</span>
+        </button>
+        <button class="folder-item ${viewMode === "notes" && selectedFolderId === "__all__" ? "active" : ""}" data-folder="__all__">
+          <span class="folder-item-left"><span>🗂</span><span class="folder-name">전체 문서</span></span>
+          <span class="folder-count">${activeNotes.length}</span>
+        </button>
+        <button class="folder-item ${viewMode === "notes" && selectedFolderId === "__unfiled__" ? "active" : ""}" data-folder="__unfiled__">
+          <span class="folder-item-left"><span>📄</span><span class="folder-name">미분류</span></span>
+          <span class="folder-count">${unfiledCount}</span>
+        </button>
+      `;
+      folders.forEach((f) => {
+        const count = activeNotes.filter((n) => n.folderId === f.id).length;
+        html += `
+          <div class="folder-item ${viewMode === "notes" && selectedFolderId === f.id ? "active" : ""}" data-folder="${f.id}">
+            <span class="folder-item-left"><span class="folder-name">${escapeHtml(f.name)}</span></span>
+            <span class="folder-actions">
+              <button class="icon-btn" data-rename="${f.id}" title="이름 변경">✎</button>
+              <button class="icon-btn danger" data-del-folder="${f.id}" title="폴더 삭제">🗑</button>
+            </span>
+            <span class="folder-count">${count}</span>
+          </div>
+        `;
+      });
+      html += `
+        <div class="folder-divider"></div>
+        <button class="folder-item trash ${viewMode === "notes" && selectedFolderId === "__trash__" ? "active" : ""}" data-folder="__trash__">
+          <span class="folder-item-left"><span>🗑️</span><span class="folder-name">휴지통</span></span>
+          <span class="folder-count">${trashCount}</span>
+        </button>
+      `;
+      folderList.innerHTML = html;
+
+      el("navMapBtn").onclick = () => { closeSidebar(); setViewMode("map"); };
+      folderList.querySelectorAll("[data-folder]").forEach((node) => {
+        node.onclick = (e) => {
+          if (e.target.closest("[data-rename]") || e.target.closest("[data-del-folder]")) return;
+          selectedFolderId = node.dataset.folder;
+          closeSidebar(); setViewMode("notes"); renderNotesList();
+        };
+      });
+      folderList.querySelectorAll("[data-rename]").forEach((btn) => {
+        btn.onclick = async (e) => {
+          e.stopPropagation();
+          const f = folders.find((x) => x.id === btn.dataset.rename);
+          if (!f) return;
+          const next = await openPrompt({ title: "폴더 이름 변경", message: "새 폴더 이름을 입력하세요.", defaultValue: f.name, confirmText: "변경" });
+          if (next) { await api.renameFolder(f.id, next); showToast("폴더 이름을 변경했습니다."); }
+        };
+      });
+      folderList.querySelectorAll("[data-del-folder]").forEach((btn) => {
+        btn.onclick = async (e) => {
+          e.stopPropagation();
+          const f = folders.find((x) => x.id === btn.dataset.delFolder);
+          if (!f) return;
+          const ok = await openConfirm({
+            title: "폴더 삭제",
+            message: `'${f.name}' 폴더를 삭제할까요?\n문서는 삭제되지 않고 '미분류'로 이동합니다.`,
+            confirmText: "삭제",
+            danger: true
+          });
+          if (ok) { await api.deleteFolder(f.id); showToast("폴더를 삭제했습니다."); }
+        };
+      });
+    }
+
+    function renderFolderSelect() {
+      const currentVal = selectedNoteId ? (notes.find((n) => n.id === selectedNoteId)?.folderId || "") : "";
+      noteFolderSelect.innerHTML = `<option value="">미분류</option>` + folders.map((f) => `<option value="${f.id}">${escapeHtml(f.name)}</option>`).join("");
+      noteFolderSelect.value = currentVal;
+    }
+
+    function renderNotesList() {
+      const isTrashView = selectedFolderId === "__trash__";
+      addNoteBtn.style.display = isTrashView ? "none" : "inline-flex";
+      const trashCount = notes.filter((n) => n.deletedAt).length;
+      emptyTrashBtn.style.display = isTrashView && trashCount > 0 ? "inline-flex" : "none";
+
+      if (selectedFolderId === "__all__") currentFolderTitle.textContent = "전체 문서";
+      else if (selectedFolderId === "__unfiled__") currentFolderTitle.textContent = "미분류";
+      else if (isTrashView) currentFolderTitle.textContent = "휴지통";
+      else currentFolderTitle.textContent = getFolderName(selectedFolderId);
+
+      const q = searchQuery.trim().toLowerCase().replace(/^#/, "");
+      const filtered = notes.filter((n) => {
+        if (isTrashView) { if (!n.deletedAt) return false; }
+        else {
+          if (n.deletedAt) return false;
+          if (selectedFolderId === "__unfiled__" && n.folderId) return false;
+          if (selectedFolderId !== "__all__" && selectedFolderId !== "__unfiled__" && n.folderId !== selectedFolderId) return false;
+        }
+        if (q && !((n.title || "") + " " + (n.content || "") + " " + (n.tags || "")).toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      if (!filtered.length) {
+        notesList.innerHTML = `<div class="empty-state" style="padding:40px 16px;"><div>${isTrashView ? "휴지통이 비어 있습니다." : "문서가 없습니다."}</div></div>`;
+        return;
+      }
+
+      notesList.innerHTML = filtered.map((n) => {
+        const tagHtml = parseTags(n.tags).slice(0, 4).map((t) => `<span class="tag-chip">#${escapeHtml(t)}</span>`).join("");
+        const cCount = comments.filter((c) => c.noteId === n.id).length;
+        return `
+          <button class="note-card ${selectedNoteId === n.id ? "active" : ""}" data-note="${n.id}">
+            <div class="note-card-title">${escapeHtml(n.title || "제목 없음")}</div>
+            <div class="note-card-preview">${escapeHtml((n.content || "내용 없음").replace(/\n/g, " "))}</div>
+            ${tagHtml ? `<div class="note-card-tags">${tagHtml}</div>` : ""}
+            <div class="note-card-meta">
+              <span class="badge-folder">${escapeHtml(getFolderName(n.folderId))}</span>
+              <span class="meta-right">
+                ${cCount ? `<span class="comment-badge">💬 ${cCount}</span>` : ""}
+                <span>${formatTime(n.deletedAt || n.updatedAt)}</span>
+              </span>
+            </div>
+          </button>
+        `;
+      }).join("");
+
+      notesList.querySelectorAll("[data-note]").forEach((btn) => { btn.onclick = () => selectNote(btn.dataset.note); });
+    }
+
+    function renderTrashUI() {
+      const note = notes.find((n) => n.id === selectedNoteId);
+      if (!note) return;
+      const inTrash = !!note.deletedAt;
+      trashBanner.classList.toggle("show", inTrash);
+      restoreNoteBtn.style.display = inTrash ? "inline-flex" : "none";
+      deleteNoteBtn.textContent = inTrash ? "영구 삭제" : "🗑️ 삭제";
+      noteTitle.readOnly = inTrash; noteTags.readOnly = inTrash; noteContent.readOnly = inTrash; noteFolderSelect.disabled = inTrash;
+      commentsSection.style.display = inTrash ? "none" : "block";
+    }
+
+    function renderEditor(forceLoad) {
+      const note = notes.find((n) => n.id === selectedNoteId);
+      if (!note) {
+        editorTop.style.display = "none"; editorScroll.style.display = "none";
+        trashBanner.classList.remove("show"); remoteBanner.classList.remove("show"); emptyState.style.display = "flex";
+        return;
+      }
+      editorTop.style.display = "flex"; editorScroll.style.display = "flex"; emptyState.style.display = "none";
+      if (forceLoad) {
+        noteTitle.value = note.title || ""; noteTags.value = note.tags || ""; noteContent.value = note.content || "";
+        renderFolderSelect(); updateAuthorLine(note); updateCharCount(); isDirty = false;
+        remoteBanner.classList.remove("show"); pendingRemoteNote = null;
+        setSaveStatus("", note.deletedAt ? "휴지통 문서" : "자동 저장 준비됨");
+      }
+      renderTrashUI(); renderComments();
+    }
+
+    function renderComments() {
+      if (!selectedNoteId) return;
+      const list = comments.filter((c) => c.noteId === selectedNoteId);
+      commentsCount.textContent = list.length;
+      if (!list.length) { commentList.innerHTML = `<div class="comment-empty">아직 댓글이 없습니다. 첫 댓글을 남겨보세요!</div>`; return; }
+      commentList.innerHTML = list.map((c) => `
+        <div class="comment-item">
+          <div class="comment-item-top">
+            <div><span class="comment-author">${escapeHtml(c.author || "익명")}</span><span class="comment-time">${formatTime(c.createdAt)}</span></div>
+            <button class="icon-btn danger" data-del-comment="${c.id}" title="댓글 삭제">삭제</button>
+          </div>
+          <div class="comment-text">${escapeHtml(c.text)}</div>
+        </div>
+      `).join("");
+      commentList.querySelectorAll("[data-del-comment]").forEach((btn) => {
+        btn.onclick = async () => {
+          const ok = await openConfirm({ title: "댓글 삭제", message: "이 댓글을 삭제할까요?", confirmText: "삭제", danger: true });
+          if (ok) { await api.deleteComment(btn.dataset.delComment); showToast("댓글을 삭제했습니다."); }
+        };
+      });
+    }
+
+    // MIND MAP
+    function svgPoint(clientX, clientY) {
+      const pt = mapSvg.createSVGPoint();
+      pt.x = clientX; pt.y = clientY;
+      return pt.matrixTransform(mapSvg.getScreenCTM().inverse());
+    }
+
+    function renderMap() {
+      if (!relNodes.length) {
+        mapSvg.innerHTML = `<text x="450" y="280" text-anchor="middle" fill="#888296" font-size="15">오른쪽 상단 [+ 노드 추가]를 눌러 첫 캐릭터나 세력을 올려보세요!</text>`;
+        return;
+      }
+      let out = "";
+      relEdges.forEach((e) => {
+        const a = relNodes.find((n) => n.id === e.fromId);
+        const b = relNodes.find((n) => n.id === e.toId);
+        if (!a || !b) return;
+        const col = e.color || "#6c667a";
+        const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+        const lbl = (e.label || "").trim();
+        out += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${col}" stroke-width="2.4" stroke-opacity="0.82" />`;
+        if (lbl) {
+          const w = Math.max(42, lbl.length * 13 + 16);
+          out += `<rect class="edge-label-bg" x="${mx - w / 2}" y="${my - 11}" width="${w}" height="22" rx="2" stroke="${col}" /><text class="edge-label-text" x="${mx}" y="${my}">${escapeHtml(lbl)}</text>`;
+        }
+      });
+
+      relNodes.forEach((n) => {
+        const theme = GROUP_COLORS[n.group] || GROUP_COLORS.character;
+        const isSel = selectedNodeId === n.id;
+        const w = Math.max(88, (n.label || "").length * 14 + 34), h = 42;
+        out += `
+          <g class="node-group" data-node-id="${n.id}" transform="translate(${n.x}, ${n.y})">
+            <rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="3" fill="${theme.fill}" stroke="${theme.stroke}" stroke-width="${isSel ? 3.5 : 2}" />
+            <text x="0" y="1" text-anchor="middle" dominant-baseline="central" font-size="13.5" font-weight="700" fill="${theme.text}">${escapeHtml(n.label)}</text>
+          </g>
+        `;
+      });
+
+      mapSvg.innerHTML = out;
+      mapSvg.querySelectorAll("[data-node-id]").forEach((g) => {
+        g.addEventListener("pointerdown", (ev) => {
+          ev.stopPropagation();
+          const id = g.dataset.nodeId;
+          const node = relNodes.find((x) => x.id === id);
+          if (!node) return;
+          const p = svgPoint(ev.clientX, ev.clientY);
+          dragState = { id, startX: node.x, startY: node.y, offsetX: p.x - node.x, offsetY: p.y - node.y, moved: false };
+          selectedNodeId = id;
+          g.setPointerCapture(ev.pointerId);
+          renderInspector();
+        });
+        g.addEventListener("pointermove", (ev) => {
+          if (!dragState || dragState.id !== g.dataset.nodeId) return;
+          const p = svgPoint(ev.clientX, ev.clientY);
+          const nx = Math.max(55, Math.min(845, Math.round(p.x - dragState.offsetX)));
+          const ny = Math.max(35, Math.min(525, Math.round(p.y - dragState.offsetY)));
+          if (Math.abs(nx - dragState.startX) > 3 || Math.abs(ny - dragState.startY) > 3) dragState.moved = true;
+          const node = relNodes.find((x) => x.id === dragState.id);
+          if (node) { node.x = nx; node.y = ny; renderMap(); }
+        });
+        g.addEventListener("pointerup", async () => {
+          if (!dragState || dragState.id !== g.dataset.nodeId) return;
+          const d = dragState; dragState = null;
+          if (d.moved) {
+            const node = relNodes.find((x) => x.id === d.id);
+            if (node) await api.updateRelNode(d.id, { x: node.x, y: node.y });
+          } else { renderMap(); }
+        });
+      });
+    }
+
+    function renderInspector() {
+      const node = relNodes.find((n) => n.id === selectedNodeId);
+      if (!node || viewMode !== "map") { mapInspector.classList.remove("show"); return; }
+      mapInspector.classList.add("show");
+      el("inspTitle").textContent = node.label;
+      el("inspOpenNoteBtn").style.display = (node.noteId && notes.some((n) => n.id === node.noteId && !n.deletedAt)) ? "inline-flex" : "none";
+      const edges = relEdges.filter((e) => e.fromId === node.id || e.toId === node.id);
+      const box = el("inspEdges");
+      if (!edges.length) { box.innerHTML = `<div style="font-size:12px; color:var(--text-muted);">연결된 선이 없습니다.</div>`; return; }
+      box.innerHTML = edges.map((e) => {
+        const other = relNodes.find((x) => x.id === (e.fromId === node.id ? e.toId : e.fromId));
+        return `<div class="inspector-edge-row"><span><b>${escapeHtml(other?.label || "?")}</b> · ${escapeHtml(e.label || "연결")}</span><button class="icon-btn danger" data-del-edge="${e.id}" title="선 삭제">✕</button></div>`;
+      }).join("");
+      box.querySelectorAll("[data-del-edge]").forEach((btn) => {
+        btn.onclick = async () => { await api.deleteRelEdge(btn.dataset.delEdge); showToast("연결선을 삭제했습니다."); };
+      });
+    }
+
+    mapSvg.addEventListener("pointerdown", () => { selectedNodeId = null; renderInspector(); renderMap(); });
+
+    function openNodeModal(nodeToEdit = null) {
+      editingNodeId = nodeToEdit ? nodeToEdit.id : null;
+      el("nodeModalTitle").textContent = nodeToEdit ? "노드 수정" : "노드 추가";
+      el("nodeLabelInput").value = nodeToEdit ? nodeToEdit.label : "";
+      el("nodeGroupInput").value = nodeToEdit ? nodeToEdit.group : "character";
+      const activeNotes = notes.filter((n) => !n.deletedAt);
+      el("nodeNoteInput").innerHTML = `<option value="">연결 안 함</option>` + activeNotes.map((n) => `<option value="${n.id}">${escapeHtml(n.title || "제목 없음")}</option>`).join("");
+      el("nodeNoteInput").value = nodeToEdit ? (nodeToEdit.noteId || "") : "";
+      nodeModal.classList.add("show");
+      setTimeout(() => el("nodeLabelInput").focus(), 60);
+    }
+
+    el("openNodeModalBtn").onclick = () => openNodeModal(null);
+    el("closeNodeModal").onclick = () => nodeModal.classList.remove("show");
+    el("saveNodeBtn").onclick = async () => {
+      const label = el("nodeLabelInput").value.trim();
+      if (!label) { showToast("노드 이름을 입력해주세요."); return; }
+      const group = el("nodeGroupInput").value;
+      const noteId = el("nodeNoteInput").value;
+      nodeModal.classList.remove("show");
+      if (editingNodeId) { await api.updateRelNode(editingNodeId, { label, group, noteId }); showToast("노드를 수정했습니다."); }
+      else {
+        const angle = (relNodes.length * 1.1) % (Math.PI * 2);
+        await api.addRelNode({ label, group, noteId, x: Math.round(450 + Math.cos(angle) * 140), y: Math.round(280 + Math.sin(angle) * 110) });
+        showToast("노드를 추가했습니다.");
+      }
+    };
+
+    el("openEdgeModalBtn").onclick = () => {
+      if (relNodes.length < 2) { showToast("연결하려면 노드가 2개 이상 필요합니다."); return; }
+      const opts = relNodes.map((n) => `<option value="${n.id}">${escapeHtml(n.label)}</option>`).join("");
+      el("edgeFromInput").innerHTML = opts; el("edgeToInput").innerHTML = opts;
+      if (selectedNodeId && relNodes.some((n) => n.id === selectedNodeId)) el("edgeFromInput").value = selectedNodeId;
+      const other = relNodes.find((n) => n.id !== el("edgeFromInput").value);
+      if (other) el("edgeToInput").value = other.id;
+      el("edgeLabelInput").value = "";
+      edgeModal.classList.add("show");
+      setTimeout(() => el("edgeLabelInput").focus(), 60);
+    };
+    el("closeEdgeModal").onclick = () => edgeModal.classList.remove("show");
+    el("saveEdgeBtn").onclick = async () => {
+      const fromId = el("edgeFromInput").value, toId = el("edgeToInput").value;
+      if (!fromId || !toId || fromId === toId) { showToast("서로 다른 두 노드를 선택해주세요."); return; }
+      const label = el("edgeLabelInput").value.trim(), color = el("edgeColorInput").value;
+      edgeModal.classList.remove("show");
+      await api.addRelEdge({ fromId, toId, label, color });
+      showToast("관계선을 연결했습니다.");
+    };
+
+    el("autoLayoutBtn").onclick = async () => {
+      if (!relNodes.length) return;
+      const count = relNodes.length;
+      const rx = Math.min(310, 120 + count * 18), ry = Math.min(195, 90 + count * 12);
+      await api.batchUpdateNodePositions(relNodes.map((n, i) => {
+        const angle = (i / count) * Math.PI * 2 - Math.PI / 2;
+        return { id: n.id, x: Math.round(450 + Math.cos(angle) * rx), y: Math.round(280 + Math.sin(angle) * ry) };
+      }));
+      showToast("원형으로 정렬했습니다.");
+    };
+
+    el("inspCloseBtn").onclick = () => { selectedNodeId = null; renderInspector(); renderMap(); };
+    el("inspEditNodeBtn").onclick = () => { const n = relNodes.find((x) => x.id === selectedNodeId); if (n) openNodeModal(n); };
+    el("inspDeleteNodeBtn").onclick = async () => {
+      const n = relNodes.find((x) => x.id === selectedNodeId);
+      if (!n) return;
+      const ok = await openConfirm({
+        title: "노드 삭제",
+        message: `'${n.label}' 노드를 삭제할까요?\n연결된 관계선도 함께 지워집니다.`,
+        confirmText: "삭제",
+        danger: true
+      });
+      if (ok) { selectedNodeId = null; await api.deleteRelNode(n.id); renderInspector(); showToast("노드를 삭제했습니다."); }
+    };
+    el("inspOpenNoteBtn").onclick = () => {
+      const n = relNodes.find((x) => x.id === selectedNodeId);
+      if (n && n.noteId) { selectedFolderId = "__all__"; setViewMode("notes"); selectNote(n.noteId); }
+    };
+
+    // Note Actions
+    function selectNote(id) {
+      if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; flushSave(); }
+      selectedNoteId = id;
+      renderNotesList(); renderEditor(true);
+      editorCol.classList.add("open");
+    }
+
+    async function flushSave() {
+      if (!selectedNoteId || !isDirty) return;
+      const note = notes.find((n) => n.id === selectedNoteId);
+      if (!note || note.deletedAt) return;
+      const id = selectedNoteId;
+      const payload = { title: noteTitle.value, tags: noteTags.value, content: noteContent.value, folderId: noteFolderSelect.value };
+      setSaveStatus("saving", "저장 중...");
+      try {
+        await api.updateNote(id, payload);
+        isDirty = false;
+        const now = new Date(), pad = (n) => String(n).padStart(2, "0");
+        editorAuthor.textContent = `최근 수정: ${authorName} · ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+        setSaveStatus("saved", `자동 저장됨 · ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`);
+      } catch (e) { setSaveStatus("error", "저장 실패"); }
+    }
+
+    function scheduleAutoSave() {
+      const note = notes.find((n) => n.id === selectedNoteId);
+      if (!note || note.deletedAt) return;
+      isDirty = true; lastLocalEditAt = Date.now();
+      if (!isConfigured) {
+        // Save instantly in local preview so exiting right after typing doesn't lose text
+        note.title = noteTitle.value;
+        note.tags = noteTags.value;
+        note.content = noteContent.value;
+        note.folderId = noteFolderSelect.value;
+        note.updatedBy = authorName;
+        note.updatedAt = Date.now();
+        try { localStorage.setItem("ww_clean_notes", JSON.stringify(notes)); } catch (_) {}
+      }
+      setSaveStatus("saving", "저장 중...");
+      if (saveTimer) clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => { saveTimer = null; flushSave(); }, 400);
+    }
+
+    async function submitComment() {
+      if (!selectedNoteId) return;
+      const text = commentInput.value.trim();
+      if (!text) return;
+      commentInput.value = "";
+      await api.addComment(selectedNoteId, text);
+    }
+
+    // Events
+    el("addFolderBtn").onclick = async () => {
+      const name = await openPrompt({ title: "새 폴더 추가", message: "폴더 이름을 입력하세요.", placeholder: "예: 마법 체계, 외전 스토리", confirmText: "추가" });
+      if (name) { await api.addFolder(name); showToast("새 폴더를 추가했습니다."); }
+    };
+    el("seedFoldersBtn").onclick = async () => { await api.seedFolders(); showToast("기본 세계관 폴더를 추가했습니다."); };
+    el("inviteFriendsBtn").onclick = async () => {
+      const base = window.location.origin && window.location.origin !== "null"
+        ? window.location.origin + window.location.pathname
+        : window.location.href.split("?")[0];
+      const inviteUrl = SHARED_PASSCODE
+        ? `${base}?code=${encodeURIComponent(SHARED_PASSCODE)}`
+        : base;
+      const isDeployed = isConfigured && /^https?:\/\//.test(base) && !base.includes("localhost") && !base.includes("127.0.0.1");
+      try {
+        await navigator.clipboard.writeText(inviteUrl);
+        showToast(isDeployed ? "초대 링크를 복사했습니다!" : "현재 주소를 복사했습니다 (배포 후 공유하세요).");
+      } catch (_) {
+        await openPrompt({
+          title: "친구 초대 링크",
+          message: isDeployed
+            ? "아래 링크를 복사해 6명에게 보내세요.\n비밀번호가 자동 포함되어 바로 입장할 수 있습니다."
+            : "아직 Firebase·Vercel 배포 전 미리보기 주소입니다.\n배포 후 같은 버튼을 누르면 7명 공유 링크가 복사됩니다.",
+          defaultValue: inviteUrl,
+          confirmText: "닫기"
+        });
+      }
+    };
+    el("changeAuthorBtn").onclick = async () => {
+      const next = await openPrompt({ title: "닉네임 변경", message: "문서 수정·댓글에 표시될 닉네임을 입력하세요.", defaultValue: authorName, confirmText: "변경" });
+      if (next) { authorName = next.slice(0, 16); localStorage.setItem("worldwiki_author", authorName); currentAuthorText.textContent = authorName; showToast("닉네임을 변경했습니다."); }
+    };
+
+    addNoteBtn.onclick = () => templateModal.classList.add("show");
+    el("closeTemplateModal").onclick = () => templateModal.classList.remove("show");
+    templateModal.onclick = (e) => { if (e.target === templateModal) templateModal.classList.remove("show"); };
+    nodeModal.onclick = (e) => { if (e.target === nodeModal) nodeModal.classList.remove("show"); };
+    edgeModal.onclick = (e) => { if (e.target === edgeModal) edgeModal.classList.remove("show"); };
+
+    templateModal.querySelectorAll("[data-tpl]").forEach((btn) => {
+      btn.onclick = async () => {
+        const tpl = TEMPLATES[btn.dataset.tpl];
+        templateModal.classList.remove("show");
+        let targetFolder = (selectedFolderId !== "__all__" && selectedFolderId !== "__unfiled__" && selectedFolderId !== "__trash__") ? selectedFolderId : "";
+        if (!targetFolder && tpl.folderHint) { const m = folders.find((f) => f.name.includes(tpl.folderHint)); if (m) targetFolder = m.id; }
+        const newId = await api.addNote({ folderId: targetFolder, title: tpl.title, tags: tpl.tags, content: tpl.content });
+        if (selectedFolderId === "__trash__") selectedFolderId = "__all__";
+        setViewMode("notes"); selectNote(newId);
+        setTimeout(() => { noteTitle.focus(); noteTitle.select(); }, 80);
+      };
+    });
+
+    deleteNoteBtn.onclick = async () => {
+      const note = notes.find((n) => n.id === selectedNoteId);
+      if (!note) return;
+      if (note.deletedAt) {
+        const ok = await openConfirm({
+          title: "영구 삭제",
+          message: "이 문서와 달린 댓글을 영구 삭제할까요?\n되돌릴 수 없습니다.",
+          confirmText: "영구 삭제",
+          danger: true
+        });
+        if (ok) {
+          const id = note.id; selectedNoteId = null; await api.purgeNote(id);
+          editorCol.classList.remove("open"); renderEditor(true);
+          showToast("영구 삭제했습니다.");
+        }
+      } else {
+        const ok = await openConfirm({
+          title: "휴지통으로 이동",
+          message: "이 문서를 휴지통으로 이동할까요?\n(휴지통에서 언제든 복구할 수 있습니다.)",
+          confirmText: "삭제",
+          danger: true
+        });
+        if (ok) {
+          isDirty = false; if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+          await api.trashNote(note.id); selectedNoteId = null;
+          editorCol.classList.remove("open"); renderEditor(true);
+          showToast("휴지통으로 이동했습니다.");
+        }
+      }
+    };
+
+    const handleRestore = async () => {
+      if (!selectedNoteId) return;
+      await api.restoreNote(selectedNoteId);
+      selectedFolderId = "__all__"; renderAll();
+      setSaveStatus("saved", "문서를 복구했습니다.");
+      showToast("문서를 복구했습니다.");
+    };
+    restoreNoteBtn.onclick = handleRestore;
+    el("trashRestoreBtn").onclick = handleRestore;
+    el("trashPurgeBtn").onclick = () => deleteNoteBtn.click();
+
+    emptyTrashBtn.onclick = async () => {
+      const ok = await openConfirm({
+        title: "휴지통 비우기",
+        message: "휴지통의 모든 문서와 댓글을 영구 삭제할까요?\n되돌릴 수 없습니다.",
+        confirmText: "모두 삭제",
+        danger: true
+      });
+      if (ok) {
+        selectedNoteId = null; await api.emptyTrash();
+        editorCol.classList.remove("open"); renderEditor(true);
+        showToast("휴지통을 비웠습니다.");
+      }
+    };
+
+    el("applyRemoteBtn").onclick = () => {
+      if (!pendingRemoteNote) return;
+      noteTitle.value = pendingRemoteNote.title || ""; noteTags.value = pendingRemoteNote.tags || "";
+      noteContent.value = pendingRemoteNote.content || ""; noteFolderSelect.value = pendingRemoteNote.folderId || "";
+      updateAuthorLine(pendingRemoteNote); updateCharCount(); isDirty = false; pendingRemoteNote = null;
+      remoteBanner.classList.remove("show"); setSaveStatus("saved", "최신 내용 불러옴");
+    };
+
+    el("commentSubmitBtn").onclick = submitComment;
+    commentInput.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); submitComment(); } });
+
+    el("openFoldersBtn").onclick = () => { sidebar.classList.add("open"); backdrop.classList.add("show"); };
+    el("openFoldersMapBtn").onclick = () => { sidebar.classList.add("open"); backdrop.classList.add("show"); };
+    backdrop.onclick = closeSidebar;
+    el("backToListBtn").onclick = () => { flushSave(); editorCol.classList.remove("open"); };
+
+    noteTitle.addEventListener("input", scheduleAutoSave);
+    noteTags.addEventListener("input", scheduleAutoSave);
+    noteContent.addEventListener("input", () => { updateCharCount(); scheduleAutoSave(); });
+    noteFolderSelect.addEventListener("change", () => { isDirty = true; lastLocalEditAt = Date.now(); flushSave(); });
+    searchInput.addEventListener("input", (e) => { searchQuery = e.target.value; renderNotesList(); });
+    window.addEventListener("beforeunload", () => { if (isDirty) flushSave(); });
+    window.addEventListener("pagehide", () => { if (isDirty) flushSave(); });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden" && isDirty) flushSave();
+    });
+
+    // Boot
+    await initEntryGate();
+    api = isConfigured ? await createFirebaseApi() : createLocalApi();
+  </script>
+</body>
+</html>
